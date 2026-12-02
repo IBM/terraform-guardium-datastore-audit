@@ -24,7 +24,7 @@ schema = "PUBLIC"
 
 # Audit logging is enabled by default in Snowflake. Set to false to skip creating
 # the role/user and only manage the Universal Connector.
-enable_audit_setup = true
+enable_audit_setup = false
 
 # Provider authentication - only used when enable_audit_setup = true (runs as ACCOUNTADMIN)
 # For the account identifier <org>-<account> (e.g. MYORG-MYACCOUNT), set each part separately:

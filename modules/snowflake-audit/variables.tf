@@ -37,7 +37,7 @@ variable "schema" {
 variable "enable_audit_setup" {
   type        = bool
   description = "Whether to create the Snowflake role, user and grants required to read SNOWFLAKE.INFORMATION_SCHEMA. Set to false to skip and only manage the Universal Connector (Snowflake audit logging itself is enabled by default)."
-  default     = true
+  default     = false
 }
 
 variable "role_name" {

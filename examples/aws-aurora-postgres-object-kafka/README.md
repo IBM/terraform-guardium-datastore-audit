@@ -170,7 +170,7 @@ Valid grant options are:
 | gdp_client_id | Guardium OAuth client ID | `string` | n/a | yes |
 | gdp_client_secret | Guardium OAuth client secret | `string` | n/a | yes |
 | gdp_mu_host | Comma separated list of Guardium Managed Units to deploy profile | `string` | `""` | no |
-| enable_audit_setup | Whether to configure pgAudit on the cluster (parameter group, role, and table grants). Set to false to only manage the Universal Connector | `bool` | `true` | no |
+| enable_audit_setup | Whether to configure pgAudit on the cluster (parameter group, role, and table grants). Set to false to only manage the Universal Connector | `bool` | `false` | no |
 | enable_universal_connector | Whether to enable the universal connector module | `bool` | `true` | no |
 | tables | List of tables to monitor with object-level auditing | `list(object)` | `[]` | no |
 | kafka_cluster_name | Kafka cluster name configured in Guardium | `string` | `"kafka"` | no |

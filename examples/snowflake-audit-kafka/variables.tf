@@ -62,7 +62,7 @@ variable "schema" {
 variable "enable_audit_setup" {
   type        = bool
   description = "Whether to create the Snowflake role, user and grants for Guardium. Set to false to only manage the Universal Connector."
-  default     = true
+  default     = false
 }
 
 variable "role_name" {
