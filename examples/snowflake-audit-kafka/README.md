@@ -1,4 +1,4 @@
-# Snowflake Audit with IBM Guardium Data Protection (Kafka, JDBC Connect 2.0)
+# Snowflake Audit with IBM Guardium Data Protection (Kafka-based UC)
 
 This example demonstrates how to configure Snowflake audit collection with IBM Guardium Data Protection using the [`snowflake-audit`](../../modules/snowflake-audit) module and the Kafka-based `Snowflake Over JDBC Connect 2.0` Universal Connector profile.
 
