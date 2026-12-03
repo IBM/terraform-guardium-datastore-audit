@@ -24,11 +24,24 @@ locals {
   use_existing_cloudtrail           = var.existing_cloudtrail_name != ""
   use_existing_cloudwatch_log_group = var.existing_cloudwatch_log_group_name != ""
 
+  # Reuse pre-existing S3 bucket / IAM role / IAM policy (same names as the ones this module
+  # would create) instead of failing with BucketAlreadyOwnedByYou / EntityAlreadyExists.
+  # The discovery tool sets these when it finds the resources already present in AWS.
+  create_s3_bucket  = !local.use_existing_cloudtrail && var.existing_s3_bucket_name == ""
+  create_iam_role   = !local.use_existing_cloudtrail && var.existing_iam_role_name == ""
+  create_iam_policy = !local.use_existing_cloudtrail && var.existing_iam_policy_arn == ""
+
+  s3_bucket_id   = local.create_s3_bucket ? aws_s3_bucket.dynamodb_monitoring[0].id : var.existing_s3_bucket_name
+  s3_bucket_arn  = local.create_s3_bucket ? aws_s3_bucket.dynamodb_monitoring[0].arn : "arn:${var.aws_partition}:s3:::${var.existing_s3_bucket_name}"
+  iam_role_name  = local.create_iam_role ? aws_iam_role.dynamodb_monitoring_role[0].name : var.existing_iam_role_name
+  iam_role_arn   = local.create_iam_role ? aws_iam_role.dynamodb_monitoring_role[0].arn : "arn:${var.aws_partition}:iam::${module.common_aws-configuration.aws_account_id}:role/${var.existing_iam_role_name}"
+  iam_policy_arn = local.create_iam_policy ? aws_iam_policy.cloudtrail_cloudwatch_logs[0].arn : var.existing_iam_policy_arn
+
   # ct_bucket is only referenced by aws_s3_bucket_policy and aws_cloudtrail, both of which
   # are gated count = use_existing_cloudtrail ? 0 : 1.  Use try() so Terraform does not
   # error when the bucket resource has count=0 and the index does not exist at plan time.
-  _s3_arn    = try(aws_s3_bucket.dynamodb_monitoring[0].arn, "")
-  _s3_prefix = try(aws_s3_bucket.dynamodb_monitoring[0].bucket_prefix, "")
+  _s3_arn    = local.use_existing_cloudtrail ? "" : local.s3_bucket_arn
+  _s3_prefix = local.create_s3_bucket ? try(aws_s3_bucket.dynamodb_monitoring[0].bucket_prefix, "") : ""
   ct_bucket = local.use_existing_cloudtrail ? [] : (
     local._s3_prefix == "" ?
     ["${local._s3_arn}/AWSLogs/${module.common_aws-configuration.aws_account_id}/*"] :
@@ -65,7 +78,7 @@ resource "aws_cloudwatch_log_group" "dynamodb_monitoring" {
 
 # S3 Bucket
 resource "aws_s3_bucket" "dynamodb_monitoring" {
-  count         = local.use_existing_cloudtrail ? 0 : 1
+  count         = local.create_s3_bucket ? 1 : 0
   bucket        = local.cloudtrail_s3_bucket
   force_destroy = true
   tags          = var.tags
@@ -89,7 +102,7 @@ data "aws_iam_policy_document" "dynamodb_monitoring" {
       identifiers = ["cloudtrail.amazonaws.com"]
     }
 
-    resources = [aws_s3_bucket.dynamodb_monitoring[0].arn]
+    resources = [local.s3_bucket_arn]
 
     condition {
       test     = "StringEquals"
@@ -125,7 +138,7 @@ data "aws_iam_policy_document" "dynamodb_monitoring" {
 
 resource "aws_s3_bucket_policy" "dynamodb_monitoring" {
   count  = local.use_existing_cloudtrail ? 0 : 1
-  bucket = aws_s3_bucket.dynamodb_monitoring[0].id
+  bucket = local.s3_bucket_id
   policy = data.aws_iam_policy_document.dynamodb_monitoring[0].json
 
   # Add lifecycle configuration to ensure proper destruction
@@ -150,7 +163,7 @@ data "aws_iam_policy_document" "cloudtrail_assume_role" {
 }
 
 resource "aws_iam_role" "dynamodb_monitoring_role" {
-  count              = local.use_existing_cloudtrail ? 0 : 1
+  count              = local.create_iam_role ? 1 : 0
   name               = local.dynamodb_monitoring_role
   assume_role_policy = data.aws_iam_policy_document.cloudtrail_assume_role[0].json
   tags               = var.tags
@@ -177,7 +190,7 @@ data "aws_iam_policy_document" "cloudtrail_cloudwatch_logs" {
 }
 
 resource "aws_iam_policy" "cloudtrail_cloudwatch_logs" {
-  count  = local.use_existing_cloudtrail ? 0 : 1
+  count  = local.create_iam_policy ? 1 : 0
   name   = replace("${local.cloudtrail_name}_cloudtrail_cloudwatch", "-", "_")
   policy = data.aws_iam_policy_document.cloudtrail_cloudwatch_logs[0].json
   tags   = var.tags
@@ -191,8 +204,8 @@ resource "aws_iam_policy" "cloudtrail_cloudwatch_logs" {
 resource "aws_iam_policy_attachment" "main" {
   count      = local.use_existing_cloudtrail ? 0 : 1
   name       = replace("${local.cloudtrail_name}_cloudtrail_cloudwatch-attachment", "-", "_")
-  policy_arn = aws_iam_policy.cloudtrail_cloudwatch_logs[0].arn
-  roles      = [aws_iam_role.dynamodb_monitoring_role[0].name]
+  policy_arn = local.iam_policy_arn
+  roles      = [local.iam_role_name]
 
   # Add lifecycle configuration to ensure proper destruction
   lifecycle {
@@ -210,10 +223,10 @@ resource "aws_cloudtrail" "dynamodb_monitoring" {
   ]
 
   name                          = local.cloudtrail_name
-  s3_bucket_name                = aws_s3_bucket.dynamodb_monitoring[0].id
+  s3_bucket_name                = local.s3_bucket_id
   include_global_service_events = false
   cloud_watch_logs_group_arn    = local.formatted_cloudwatch_logs_group_arn
-  cloud_watch_logs_role_arn     = aws_iam_role.dynamodb_monitoring_role[0].arn
+  cloud_watch_logs_role_arn     = local.iam_role_arn
 
   event_selector {
     read_write_type           = "All"

@@ -38,11 +38,11 @@ output "cloudtrail_name" {
 }
 
 output "cloudtrail_s3_bucket" {
-  value       = local.use_existing_cloudtrail ? null : aws_s3_bucket.dynamodb_monitoring[0].bucket
+  value       = local.use_existing_cloudtrail ? null : local.s3_bucket_id
   description = "Name of the S3 bucket for CloudTrail logs"
 }
 
 output "iam_role_arn" {
-  value       = local.use_existing_cloudtrail ? null : aws_iam_role.dynamodb_monitoring_role[0].arn
+  value       = local.use_existing_cloudtrail ? null : local.iam_role_arn
   description = "ARN of the IAM role for CloudTrail"
 }
