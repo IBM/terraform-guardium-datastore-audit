@@ -161,6 +161,24 @@ variable "existing_cloudtrail_name" {
   default     = ""
 }
 
+variable "existing_s3_bucket_name" {
+  type        = string
+  description = "Name of an existing S3 bucket for CloudTrail logs. If provided, the module reuses it (and still applies the CloudTrail bucket policy) instead of creating a new bucket."
+  default     = ""
+}
+
+variable "existing_iam_role_name" {
+  type        = string
+  description = "Name of an existing IAM role that CloudTrail assumes to write to CloudWatch Logs. If provided, the module reuses it instead of creating a new role."
+  default     = ""
+}
+
+variable "existing_iam_policy_arn" {
+  type        = string
+  description = "ARN of an existing IAM policy that allows CloudTrail to write to CloudWatch Logs. If provided, the module reuses it instead of creating a new policy."
+  default     = ""
+}
+
 variable "existing_cloudwatch_log_group_name" {
   type        = string
   description = "Name of an existing CloudWatch Log Group to use (if provided, the module will use this Log Group instead of creating a new one)"

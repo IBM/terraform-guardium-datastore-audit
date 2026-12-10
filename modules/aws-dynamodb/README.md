@@ -104,6 +104,9 @@ This module supports two modes of operation:
 |-----------|-------------|---------|:--------:|
 | `existing_cloudtrail_name` | Name of an existing CloudTrail to use. **If provided, the module will NOT create CloudTrail, S3 bucket, or IAM roles** | `""` | No |
 | `existing_cloudwatch_log_group_name` | Name of an existing CloudWatch Log Group to use with the existing CloudTrail | `""` | No |
+| `existing_s3_bucket_name` | Name of an existing S3 bucket for CloudTrail logs. If provided, the module reuses it instead of creating a bucket (the CloudTrail bucket policy is still applied). Prevents `BucketAlreadyOwnedByYou` on re-runs | `""` | No |
+| `existing_iam_role_name` | Name of an existing IAM role CloudTrail assumes to write to CloudWatch Logs. If provided, the module reuses it instead of creating a role. Prevents `EntityAlreadyExists` on re-runs | `""` | No |
+| `existing_iam_policy_arn` | ARN of an existing IAM policy that allows CloudTrail to write to CloudWatch Logs. If provided, the module reuses it instead of creating a policy. Prevents `EntityAlreadyExists` on re-runs | `""` | No |
 | `create_cloudtrail_s3_bucket` | Whether to create a new S3 bucket for CloudTrail logs (only used when creating new CloudTrail) | `true` | No |
 | `aws_log_group` | Name of the CloudWatch log group where CloudTrail logs will be stored (only used when creating new CloudTrail) | `"dynamodb-logs"` | No |
 
